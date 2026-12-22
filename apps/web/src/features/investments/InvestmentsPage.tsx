@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { useInvestmentSummary, useHoldings, useAssets, useInvestmentAccounts, useAccounts, useInvestmentInsights, useInvestmentReview } from '../../lib/hooks';
+import { useInvestmentSummary, usePortfolioMix, useHoldings, useAssets, useInvestmentAccounts, useAccounts, useInvestmentInsights, useInvestmentReview } from '../../lib/hooks';
 import { DataState } from '../../components/ui/DataState';
 import { Card, KPIStat, Badge } from '../../components/ui/primitives';
 import { formatINR, formatPercent } from '../../lib/format';
@@ -12,6 +12,7 @@ import { PortfolioReview } from './PortfolioReview';
 import { UniverseStatusLine } from './UniverseStatusLine';
 import { buildReviewSeed } from './reviewLanes';
 import { FundDataStatus } from './FundDataStatus';
+import { PortfolioMixCard } from './PortfolioMixCard';
 import { useInvestmentInsightDismissal } from './useInvestmentInsightDismissal';
 import { Drawer } from '../../components/ui/Drawer';
 import { SparkleIcon } from '../../components/ui/icons';
@@ -30,6 +31,7 @@ export function InvestmentsPage() {
   const queryClient = useQueryClient();
 
   const summary = useInvestmentSummary(account);
+  const mix = usePortfolioMix(account);
   const insights = useInvestmentInsights(account);
   const { dismiss, isDismissed } = useInvestmentInsightDismissal();
   const accounts = useInvestmentAccounts();
@@ -121,6 +123,10 @@ export function InvestmentsPage() {
             </div>
           </div>
         )}
+      </DataState>
+
+      <DataState isLoading={mix.isLoading} error={mix.error} onRetry={mix.refetch}>
+        {mix.data && <PortfolioMixCard mix={mix.data} scopeLabel={scopeLabel} onAddInvestment={() => setAddOpen(true)} />}
       </DataState>
 
       <FundDataStatus account={account} />

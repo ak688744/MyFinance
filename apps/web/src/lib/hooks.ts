@@ -5,7 +5,7 @@ import type {
   NetWorthSummary, NetWorthPoint, PortfolioSummary, PeriodReturns, Holding,
   AssetAllocation, ValuedAsset, Account, ExpenseRow, ExpenseSummary,
   Category, CategoryRule, LiabilityDetail, LiabilityListItem, Insight, InvestmentInsight, FundDataCoverage, ThreadSummary,
-  InvestmentReview, UniverseStatus,
+  InvestmentReview, UniverseStatus, PortfolioMixResponse,
 } from '../types';
 import type {
   AiProviderDTO, AiModelDTO, AiTaskDTO, AiUsageSummaryDTO, AiUsageEventDTO, AiPricingHintDTO,
@@ -22,6 +22,7 @@ export const useInvestmentSummary = (account?: string) =>
 export const useReturns = (period: string) => useQuery({ queryKey: qk.returns(period), queryFn: () => apiGet<PeriodReturns>('/investments/returns', { period }) });
 export const useHoldings = (account?: string) => useQuery({ queryKey: qk.holdings(account), queryFn: () => apiGet<Holding[]>('/investments/holdings', account ? { account } : undefined) });
 export const useAllocation = (account?: string) => useQuery({ queryKey: qk.allocation(account), queryFn: () => apiGet<AssetAllocation>('/investments/allocation', account ? { account } : undefined) });
+export const usePortfolioMix = (account?: string) => useQuery({ queryKey: qk.portfolioMix(account), queryFn: () => apiGet<PortfolioMixResponse>('/investments/mix', account ? { account } : undefined) });
 export const useInvestmentAccounts = () => useQuery({ queryKey: qk.investmentAccounts(), queryFn: () => apiGet<string[]>('/investments/accounts') });
 export const useAssets = (account?: string, assetClass?: string) =>
   useQuery({ queryKey: qk.assets(account, assetClass), queryFn: () => apiGet<ValuedAsset[]>('/assets', { ...(account ? { account } : {}), ...(assetClass ? { assetClass } : {}) }) });
@@ -100,6 +101,7 @@ export function useCreateAsset() {
       qc.invalidateQueries({ queryKey: ['assets'] });
       qc.invalidateQueries({ queryKey: ['networth'] });
       qc.invalidateQueries({ queryKey: ['investments', 'accounts'] });
+      qc.invalidateQueries({ queryKey: ['investments', 'mix'] });
     },
   });
 }
