@@ -256,3 +256,33 @@ curl -N -X POST http://localhost:3001/agent/chat \
   -d '{"message":"What is my net worth?"}'
 ```
 Expect `data: {"type":"token",...}` chunks then `data: {"type":"done",...}`.
+
+## E. CAMS CAS investment import — LIVE, human-only
+> Uses your real CAMS/KFintech Consolidated Account Statement PDFs. Never commit them; the password is typed per import and never stored. Always test against a **copy** of your database first.
+
+**Get the statement:** request a CAS from CAMS for the **full period since inception**, tick **include zero-balance folios** (otherwise fully-redeemed funds and their history are missing). One PDF per person/PAN.
+
+**Setup:**
+```bash
+source ~/.nvm/nvm.sh && nvm use 22
+sqlite3 demo.db ".backup 'demo-copy.db'"
+export MYFINANCE_SECRET_KEY=<64-hex>      # enables the keyed PAN guard; without it the guard is skipped (and reported)
+DB_PATH=./demo-copy.db packages/api/node_modules/.bin/tsx packages/api/src/server.ts
+# separate terminal: apps/web dev server
+```
+
+**Steps:**
+- [ ] Investments → Add investment → **Mutual Fund** (or Import → *Investments (CAMS CAS PDF)*) → pick the PDF, enter its password and the account label (e.g. the person's name) → Import.
+- [ ] Summary shows imported / replaced counts and "Replaced N earlier Groww rows" when the account had Groww data.
+- [ ] Per account, the portfolio **current value** equals the "Market Value" total on the CAS PORTFOLIO SUMMARY (to the rupee, give or take NAV timing); holdings count equals the number of funds with a non-zero closing balance.
+- [ ] Re-upload the same PDF → counts identical, no duplicate holdings (idempotent).
+- [ ] Wrong password → clear error, nothing changed. No password → "password required".
+- [ ] Upload person B's PDF under person A's label → PAN-mismatch warning; "Continue anyway" only after re-entering the password; cancelling leaves data untouched.
+- [ ] Dropped-history guard: importing a statement requested WITHOUT zero-balance folios over an account that has fully-exited funds returns a warning (code `dropped_history`); "Continue anyway" deletes that history, so request the CAS with zero-balance folios instead.
+- [ ] Same statement PAN under a second account label returns a warning (code `pan_other_account`); label typos that differ only by case/spacing are canonicalised to the existing account name.
+- [ ] **Rotating `MYFINANCE_SECRET_KEY`** changes the keyed PAN hash, so every account's next CAS import returns the PAN-mismatch 409 (stored hashes no longer match); confirming ("Continue anyway") re-baselines the hash.
+- [ ] A PDF that is not a CAS → clear error, nothing changed.
+- [ ] Old Groww upload routes are gone: `POST /api/imports/investments/holdings` and `/transactions` return 404.
+- [ ] Expense statement import (HDFC) still works.
+
+**Cross-check (optional):** `GET /api/investments/holdings?account=<label>` — every row has `investmentApp: "CAS"`; sum of `currentValue` ≈ CAS market value total.
