@@ -14,8 +14,23 @@ const NOT_BUILT =
 export const SORT_KEYS = ['rolling3yMedianExcess', 'r3y', 'r5y', 'maxDrawdown5y', 'downCapture3y'] as const;
 type SortKey = (typeof SORT_KEYS)[number];
 
-function unknownCategory(ctx: McpContext, category: string): ToolResult {
-  return errorResult(`Unknown category "${category}". Available: ${ctx.repos.performanceUniverseRepo.listCategories().join(', ')}`);
+const MAX_CATEGORY_MATCHES = 4;
+const catTokens = (x: string) => x.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/** Resolve a loosely-typed category to stored names: exact (case-insensitive) first, else every category containing all the query's words. */
+function resolveCategories(ctx: McpContext, query: string): { names: string[] } | { error: ToolResult } {
+  const all = ctx.repos.performanceUniverseRepo.listCategories();
+  const exact = all.find((c) => c.toLowerCase() === query.trim().toLowerCase());
+  if (exact) return { names: [exact] };
+  const qt = catTokens(query);
+  const matches = qt.length ? all.filter((c) => { const ct = new Set(catTokens(c)); return qt.every((t) => ct.has(t)); }) : [];
+  if (matches.length === 0) {
+    return { error: errorResult(`No category matches "${query}". Valid categories: ${all.join(' | ')}. Retry with one of these; the data exists, this is only a naming mismatch.`) };
+  }
+  if (matches.length > MAX_CATEGORY_MATCHES) {
+    return { error: errorResult(`"${query}" is ambiguous (${matches.length} categories). Retry with one of: ${matches.join(' | ')}`) };
+  }
+  return { names: matches };
 }
 
 export async function runGetFundPerformance(ctx: McpContext, input: { codes: string[] }): Promise<ToolResult> {
@@ -59,13 +74,17 @@ export async function runCompareToBenchmark(ctx: McpContext, input: { code: stri
 export async function runGetCategoryStats(ctx: McpContext, input: { category: string }): Promise<ToolResult> {
   const repo = ctx.repos.performanceUniverseRepo;
   if (!repo.getMeta()) return errorResult(NOT_BUILT);
-  const rows = repo.getCategoryStats(input.category);
-  if (rows.length === 0) return unknownCategory(ctx, input.category);
-  return ok({
-    category: input.category,
-    asOf: rows[0].asOf,
-    stats: rows.map((r) => ({ metric: r.metric, p25Pct: pct1(r.p25), medianPct: pct1(r.median), p75Pct: pct1(r.p75), n: r.n })),
+  const res = resolveCategories(ctx, input.category);
+  if ('error' in res) return res.error;
+  const results = res.names.map((category) => {
+    const rows = repo.getCategoryStats(category);
+    return {
+      category,
+      asOf: rows[0]?.asOf ?? null,
+      stats: rows.map((r) => ({ metric: r.metric, p25Pct: pct1(r.p25), medianPct: pct1(r.median), p75Pct: pct1(r.p75), n: r.n })),
+    };
   });
+  return ok(results.length === 1 ? results[0] : { categories: results });
 }
 
 export async function runScreenCategory(
@@ -75,8 +94,9 @@ export async function runScreenCategory(
   const repo = ctx.repos.performanceUniverseRepo;
   const asOf = repo.getMeta()?.asOf;
   if (!asOf) return errorResult(NOT_BUILT);
-  const rows = repo.listPerformanceByCategory(input.category);
-  if (rows.length === 0) return unknownCategory(ctx, input.category);
+  const res = resolveCategories(ctx, input.category);
+  if ('error' in res) return res.error;
+  const rows = res.names.flatMap((c) => repo.listPerformanceByCategory(c));
   const sortBy = input.sortBy ?? 'rolling3yMedianExcess';
   const minStart = shiftMonths(asOf, -12 * (input.minHistoryYears ?? 3));
   const ascending = sortBy === 'downCapture3y';
@@ -89,7 +109,7 @@ export async function runScreenCategory(
     .slice(0, Math.min(input.limit ?? 10, 25))
     .map((r) => ({ schemeName: r.schemeName, ...performanceView(r) }));
   return ok({
-    category: input.category, sortBy, asOf,
+    category: res.names.length === 1 ? res.names[0] : res.names, sortBy, asOf,
     recencyNote: 'Rankings reflect recent rolling windows and are recency-biased; weigh drawdown and down-capture too.',
     funds,
   });
