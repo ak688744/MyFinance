@@ -2,7 +2,12 @@ export type {
   NetWorthSummary, NetWorthPoint, PortfolioSummary, PeriodReturns,
   Holding, AssetAllocation, ValuedAsset, Liability, AmortizationRow, LoanStatus,
   Account, AssetClass, ValuationStrategy, Period,
+  PortfolioMix, MixBucketKey, MixSlice, MixFundRef, TypeBucket, SectorBucket,
 } from '@myfinance/core';
+import type { PortfolioMix } from '@myfinance/core';
+
+/** API response for GET /investments/mix: the core mix plus the applied scope. */
+export type PortfolioMixResponse = PortfolioMix & { scope: { account: string | null } };
 
 export type ExpenseRow = {
   id: number; transactionDate: string; description: string;

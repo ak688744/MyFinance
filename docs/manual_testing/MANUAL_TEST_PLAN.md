@@ -286,3 +286,37 @@ DB_PATH=./demo-copy.db packages/api/node_modules/.bin/tsx packages/api/src/serve
 - [ ] Expense statement import (HDFC) still works.
 
 **Cross-check (optional):** `GET /api/investments/holdings?account=<label>` — every row has `investmentApp: "CAS"`; sum of `currentValue` ≈ CAS market value total.
+
+---
+
+# Investments portfolio mix (feat/portfolio-mix)
+
+> Needs a database with imported mutual funds (CAS), ideally one computed fixed-income asset (PPF/FD) and an imported bank statement. Start the API + web as in §D. Automated tests cover the math; this checks the page.
+
+**Asset class tab (default):**
+- [ ] Investments page shows a **Portfolio mix** card between the KPI strip and the fund-data status line.
+- [ ] Donut + legend list Equity, Hybrid and arbitrage, Fixed income and Cash (slices only when non-zero). Percentages shown add to 100.
+- [ ] Total in the card matches the sum of the slice amounts.
+
+**Sector tab:**
+- [ ] Sectors are listed largest first with percentages; a coverage line states how much of equity value has holdings data.
+- [ ] Funds with no holdings data (not refreshed) are listed as uncovered, not silently dropped.
+- [ ] Arbitrage/hybrid funds are not included (note explains this).
+
+**Equity tab:**
+- [ ] Buckets by fund type (large, mid, small, flexi, ELSS, index ...). Expanding a bucket lists its funds; a fund appears in one bucket only.
+
+**Debt tab:**
+- [ ] Debt funds group and fixed-income assets (PPF/EPF/NPS/FD) group are shown separately, each with a total.
+
+**Tab memory:** [ ] Switch to Sector, reload the page; the Sector tab is still selected.
+
+**Account chips:**
+- [ ] Select each person chip: card title/scope follows the chip and totals change to that person's holdings.
+- [ ] Cash slice appears only under **All accounts** (the bank statement is not linked to a person).
+- [ ] A fund held in two accounts counts once per fund (summed) under All.
+- [ ] Fixed-income assets show under the chip whose name equals the asset's account label. Fixed-income assets of every investment account whose label equals the chip are included (e.g. Groww/X and SBI/X both appear under X).
+
+**Stale cash note:** [ ] When the latest bank balance is older than 35 days, a note says how many days old it is and asks for a newer statement.
+
+**Empty portfolio:** [ ] Choose a chip with no investments: the card shows "No investments to show yet." and no chart errors appear in the console. Note: an empty portfolio with a bank statement still shows a Cash-only donut under All accounts; the empty state needs no holdings, no fixed-income assets AND no bank balance.

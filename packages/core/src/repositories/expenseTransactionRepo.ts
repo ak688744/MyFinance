@@ -337,6 +337,32 @@ export function makeExpenseTransactionRepo(db: Db): ExpenseTransactionRepo {
       return { opening, closing: last.balance as number };
     },
 
+    latestBalances() {
+      const base = and(sql`${transactions.balance} IS NOT NULL`, isNull(transactions.parentTransactionId));
+      const groups = db
+        .selectDistinct({ accountId: transactions.accountId })
+        .from(transactions)
+        .where(base)
+        .all();
+      const out: { accountId: number | null; balance: number; asOf: string }[] = [];
+      for (const g of groups) {
+        const last = db
+          .select({ balance: transactions.balance, asOf: transactions.transactionDate })
+          .from(transactions)
+          .where(
+            and(
+              base,
+              g.accountId === null ? isNull(transactions.accountId) : eq(transactions.accountId, g.accountId),
+            ),
+          )
+          .orderBy(desc(transactions.transactionDate), desc(transactions.id))
+          .limit(1)
+          .all()[0];
+        if (last) out.push({ accountId: g.accountId, balance: last.balance as number, asOf: last.asOf });
+      }
+      return out;
+    },
+
     listChildren(parentId) {
       const rows = db
         .select({

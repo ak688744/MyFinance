@@ -29,6 +29,7 @@ import {
   getInvestmentInsights,
   getAnalysis,
 } from '../lib/investmentAnalysisService';
+import { getPortfolioMix } from '../lib/portfolioMixService';
 
 const VALID_PERIODS: readonly Period[] = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'ALL'];
 
@@ -202,6 +203,11 @@ export async function investmentRoutes(
     const filters = req.query.account ? { account: req.query.account } : undefined;
     const allocation = await getAssetAllocation(portfolioDeps(app), filters);
     return { data: allocation };
+  });
+
+  // GET /investments/mix?account — asset class / sector / equity / debt split
+  app.get<{ Querystring: { account?: string } }>('/investments/mix', async (req) => {
+    return { data: await getPortfolioMix(app.repos, req.query.account || undefined) };
   });
 
   // GET /investments/accounts — MF transaction names ∪ manual investment account labels
