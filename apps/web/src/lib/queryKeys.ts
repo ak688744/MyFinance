@@ -5,6 +5,7 @@ export const qk = {
   returns: (period: string) => ['investments', 'returns', period] as const,
   holdings: (account?: string) => ['investments', 'holdings', account ?? 'all'] as const,
   allocation: (account?: string) => ['investments', 'allocation', account ?? 'all'] as const,
+  portfolioMix: (account?: string) => ['investments', 'mix', account ?? 'all'] as const,
   investmentAccounts: () => ['investments', 'accounts'] as const,
   assets: (account?: string, assetClass?: string) => ['assets', account ?? 'all', assetClass ?? 'all'] as const,
   liabilities: (status?: string) => ['liabilities', status ?? 'all'] as const,

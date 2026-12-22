@@ -285,6 +285,9 @@ function makeFakeTxRepo(
     balanceRange() {
       return null;
     },
+    latestBalances() {
+      return [];
+    },
     getFullById() {
       return null;
     },

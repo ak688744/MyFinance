@@ -260,6 +260,7 @@ export type {
 // Domain — performance review (L4.1 step 2)
 // ---------------------------------------------------------------------------
 export * from './domain/performance';
+export * from './domain/investmentMix';
 export { nameTokens, tokenOverlap } from './domain/fundData/resolve';
 
 // ---------------------------------------------------------------------------

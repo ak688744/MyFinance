@@ -288,6 +288,12 @@ export interface ExpenseTransactionRepo {
    * the balance before the first row; closing is the last row's balance. null if none.
    */
   balanceRange(filters: { from?: string; to?: string }): { opening: number; closing: number } | null;
+  /**
+   * Latest imported running balance per account_id (NULL is its own group): the last
+   * top-level row (parent_transaction_id IS NULL) with a non-null balance, ordered by
+   * (transaction_date, id). Groups with no balance rows are omitted.
+   */
+  latestBalances(): { accountId: number | null; balance: number; asOf: string }[];
   /** Full row by id (same shape as query rows). */
   getFullById(id: number): ExpenseTransactionRow | null;
   /** Parse the JSON tags column for one transaction. [] when null. */
